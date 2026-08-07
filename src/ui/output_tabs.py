@@ -81,6 +81,11 @@ def render_outputs(result: dict | None) -> None:
     with tab_revised:
         if result is None:
             st.caption(EMPTY_STATE["revised"])
+        elif result.get("revised") is None:
+            st.caption(
+                "Diagnose-only run — no revision was produced. "
+                "Findings are in the Diagnostic report tab."
+            )
         else:
             note = result.get("note")
             if note:
@@ -94,6 +99,14 @@ def render_outputs(result: dict | None) -> None:
         if result is None:
             st.caption(EMPTY_STATE["diagnostic"])
         else:
+            metrics = result.get("metrics")
+            if metrics:
+                st.caption(metrics)
+            if not result["diagnostics"]:
+                st.success(
+                    "No findings from the deterministic scan. Model-based "
+                    "judgment passes arrive in a later milestone."
+                )
             for issue in result["diagnostics"]:
                 st.markdown(
                     f"{_severity_dot(issue['severity'])} **{issue['category']}** — "
@@ -109,6 +122,8 @@ def render_outputs(result: dict | None) -> None:
     with tab_changes:
         if result is None:
             st.caption(EMPTY_STATE["changes"])
+        elif not result["changes"]:
+            st.caption("No changes — this run did not modify the text.")
         else:
             for change in result["changes"]:
                 st.markdown(f"- {change}")
