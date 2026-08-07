@@ -33,6 +33,8 @@ QUOTE_KEPT = json.dumps(
     {"revised": "He said, “keep this exact” quietly.", "changes": ["Trimmed."]}
 )
 
+STYLE_SAMPLE = "Look, here's the deal. Short sentences. No fluff. Ship it."
+
 
 def _envelope(content: str) -> bytes:
     return json.dumps({"choices": [{"message": {"content": content}}]}).encode()
@@ -58,24 +60,34 @@ def _adapter(transport, **kwargs) -> BYOAdapter:
     )
 
 
-def _request(text=INPUT, preserve=True) -> RevisionRequest:
-    return RevisionRequest(
-        text=text,
-        config={"output_mode": "Diagnose + revise", "preserve_quotes": preserve},
-        findings=[],
-    )
+def _request(text=INPUT, preserve=True, style_sample="") -> RevisionRequest:
+    config = {"output_mode": "Diagnose + revise", "preserve_quotes": preserve}
+    if style_sample:
+        config["style_sample"] = style_sample
+    return RevisionRequest(text=text, config=config, findings=[])
+
+
+def _system_message(transport) -> str:
+    payload = json.loads(transport.calls[0]["body"].decode("utf-8"))
+    return payload["messages"][0]["content"]
 
 
 def test_byo_satisfies_the_provider_port():
     assert isinstance(_adapter(FakeTransport()), ProviderAdapter)
 
 
-def test_round_trip_revised_changes_label_and_prompts():
+def test_round_trip_revised_changes_and_label():
     result = _adapter(FakeTransport()).revise(_request())
     assert result.revised == "The pump failed at 40 psi."
     assert result.changes == ["Removed the chat opener."]
     assert result.provider_label.startswith("BYO endpoint")
-    assert len(result.prompts) == 2 and "TEXT:" in result.prompts[1]
+
+
+def test_prompts_channel_stays_empty_for_user_questions():
+    # `prompts` renders in the UI as "Questions for missing specifics".
+    # Wire prompts leaking into it was the M4 report-panel bug.
+    result = _adapter(FakeTransport()).revise(_request())
+    assert result.prompts == []
 
 
 def test_request_shape_and_bearer_header():
@@ -87,6 +99,22 @@ def test_request_shape_and_bearer_header():
     payload = json.loads(call["body"].decode("utf-8"))
     assert payload["model"] == "test-model"
     assert [msg["role"] for msg in payload["messages"]] == ["system", "user"]
+
+
+def test_style_sample_reaches_system_prompt_and_audit():
+    transport = FakeTransport()
+    result = _adapter(transport).revise(_request(style_sample=STYLE_SAMPLE))
+    system = _system_message(transport)
+    assert "STYLE PROFILE" in system
+    assert STYLE_SAMPLE in system
+    assert any("custom sample active" in line for line in result.audit)
+
+
+def test_no_style_sample_means_house_style_audit():
+    transport = FakeTransport()
+    result = _adapter(transport).revise(_request())
+    assert "STYLE PROFILE" not in _system_message(transport)
+    assert any("Style profile: none" in line for line in result.audit)
 
 
 def test_no_auth_header_without_key():

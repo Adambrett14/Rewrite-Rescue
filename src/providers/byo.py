@@ -6,6 +6,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 
+from src.prompts.system_rules import build_system_prompt
 from src.providers.base import RevisionRequest, RevisionResult
 from src.providers.errors import (
     AuthenticationError,
@@ -89,8 +90,10 @@ def _finding_line(finding: object) -> str:
     return f"- [{severity_name}] {category}: {span}"
 
 
-def _user_prompt(text: str, findings: list, preserve: bool) -> str:
+def _user_prompt(text: str, findings: list, preserve: bool, mode: str) -> str:
     lines = ["Revise the text below."]
+    if mode:
+        lines.append(f"Requested output mode: {mode}.")
     if preserve:
         lines.append('Reproduce every quoted span (“…” or "…") exactly as written.')
     if findings:
@@ -163,12 +166,15 @@ class BYOAdapter:
 
     def revise(self, request: RevisionRequest) -> RevisionResult:
         preserve = bool(request.config.get("preserve_quotes", True))
-        user_prompt = _user_prompt(request.text, request.findings, preserve)
+        mode = str(request.config.get("output_mode", "")).strip()
+        style_sample = str(request.config.get("style_sample", "")).strip()
+        system_prompt = f"{build_system_prompt(style_sample)}\n\n{SYSTEM_CONTRACT}"
+        user_prompt = _user_prompt(request.text, request.findings, preserve, mode)
         payload = {
             "model": self.model,
             "temperature": 0.2,
             "messages": [
-                {"role": "system", "content": SYSTEM_CONTRACT},
+                {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ],
         }
@@ -189,14 +195,26 @@ class BYOAdapter:
             audit.append("Credential: session-only, sent as a header, never stored.")
         else:
             audit.append("Credential: none provided.")
+        audit.append(
+            "Style rules: manifest-backed system prompt active "
+            f"({len(system_prompt)} chars)."
+        )
+        if style_sample:
+            audit.append(
+                f"Style profile: custom sample active ({len(style_sample)} chars)."
+            )
+        else:
+            audit.append("Style profile: none — house style rules only.")
         if preserve:
             kept = _verify_quotes(request.text, revised)
             audit.append(f"Preserve quotes: {kept} quoted span(s) verified intact.")
         audit.append(f"Contract: strict JSON parse OK; {len(changes)} change note(s).")
+        # `prompts` is the user-facing "questions for missing specifics" channel.
+        # Wire prompts never belong in it — that was the report-panel leak.
         return RevisionResult(
             revised=revised,
             changes=changes,
-            prompts=[SYSTEM_CONTRACT, user_prompt],
+            prompts=[],
             audit=audit,
             provider_label=label,
         )

@@ -28,6 +28,32 @@ def core_rules() -> str:
     )
 
 
-def build_system_prompt() -> str:
+def style_profile_rules(style_sample: str) -> str:
+    """Instructions for matching a user-provided writing sample (manifest S8)."""
+    sample = style_sample.strip()
+    if not sample:
+        return ""
+    return "\n".join(
+        [
+            "STYLE PROFILE — the user supplied this writing sample deliberately:",
+            "Match the sample's register, rhythm, diction, and energy in the revision.",
+            "The sample governs HOW the revision sounds, never WHAT it claims.",
+            "Take no facts, names, or claims from the sample; facts come only from the text.",
+            "Because the sample is an explicit user request, matching an informal or",
+            "profane register is correct and overrides the default register guard.",
+            "If the sample's register cannot carry a claim accurately, keep the claim",
+            "accurate and note the tension in a change note.",
+            "--- SAMPLE START ---",
+            sample,
+            "--- SAMPLE END ---",
+        ]
+    )
+
+
+def build_system_prompt(style_sample: str = "") -> str:
     """Build the full system instruction used by prompt builders."""
-    return f"{core_rules()}\n\n{load_manifest()}"
+    sections = [core_rules(), load_manifest()]
+    profile = style_profile_rules(style_sample)
+    if profile:
+        sections.append(profile)
+    return "\n\n".join(sections)
