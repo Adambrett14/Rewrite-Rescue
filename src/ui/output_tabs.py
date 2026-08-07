@@ -1,71 +1,12 @@
 """Output tabs: revised text, diagnostic report, change summary, audit warnings.
 
-DEMO_PLACEHOLDER is M1 scaffolding: canned output that demonstrates behavior
-without any provider call. Replaced by the DemoAdapter in M3.
+Consumes plain result dicts from the presenters. The M1 canned placeholder
+is retired — demo runs now flow through the DemoAdapter like any provider.
 """
 
 import streamlit as st
 
 from src.ui.help_text import EMPTY_STATE
-
-DEMO_PLACEHOLDER: dict = {
-    "original": (
-        "The program plays a pivotal role in the evolving landscape of community "
-        "learning. By expanding access to after-school tutoring, it is not just a "
-        "service, but a catalyst for engagement, highlighting the importance of "
-        "collaboration and fostering a stronger sense of community."
-    ),
-    "revised": "The program expands access to after-school tutoring.",
-    "diagnostics": [
-        {
-            "category": "Evaluative inflation",
-            "severity": "high",
-            "span": "plays a pivotal role",
-            "explanation": "Announces importance without showing what changed.",
-            "action": "DELETE",
-        },
-        {
-            "category": "Semantic smoothing",
-            "severity": "high",
-            "span": "the evolving landscape of community learning",
-            "explanation": "Reusable abstraction; no actor, action, or constraint.",
-            "action": "DELETE",
-        },
-        {
-            "category": "Formulaic contrast",
-            "severity": "medium",
-            "span": "not just a service, but a catalyst for engagement",
-            "explanation": "Contrast template that elevates without a real distinction.",
-            "action": "SIMPLIFY",
-        },
-        {
-            "category": "Participial interpretation tail",
-            "severity": "medium",
-            "span": (
-                "highlighting the importance of collaboration and fostering a "
-                "stronger sense of community"
-            ),
-            "explanation": "Unsupported interpretive tail attached to a factual clause.",
-            "action": "DELETE + ASK_FOR_SPECIFIC",
-        },
-    ],
-    "changes": [
-        "Kept the one concrete claim: the program expands access to after-school tutoring.",
-        "Removed 'pivotal role' — importance asserted, not shown.",
-        "Removed the 'evolving landscape' abstraction — no concrete referent.",
-        "Collapsed the 'not just X, but Y' contrast — no real distinction beneath it.",
-        "Dropped the 'highlighting … fostering …' tail — outcomes not supported by the source.",
-    ],
-    "prompts": [
-        "What did collaboration produce here? One observable result.",
-        "What changed for the community after access expanded? One before/after detail.",
-    ],
-    "audit": [
-        "Meaning audit: no claims added. Unsupported outcome claims were removed, not restated.",
-        "No specifics were invented; two missing-specifics prompts were raised instead.",
-        "Demo note: canned sample output — no model call was made.",
-    ],
-}
 
 
 def _severity_dot(severity: str) -> str:
@@ -103,10 +44,14 @@ def render_outputs(result: dict | None) -> None:
             if metrics:
                 st.caption(metrics)
             if not result["diagnostics"]:
-                st.success(
-                    "No findings from the deterministic scan. Model-based "
-                    "judgment passes arrive in a later milestone."
-                )
+                skip_note = result.get("diagnostics_note")
+                if skip_note:
+                    st.caption(skip_note)
+                else:
+                    st.success(
+                        "No findings from the deterministic scan. Model-based "
+                        "judgment passes arrive with a bring-your-own provider."
+                    )
             for issue in result["diagnostics"]:
                 st.markdown(
                     f"{_severity_dot(issue['severity'])} **{issue['category']}** — "
