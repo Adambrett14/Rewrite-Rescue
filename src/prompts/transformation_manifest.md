@@ -127,7 +127,7 @@ CONFIG :: ∀run ⟶ user_tunable
 Defingerprint                 → Rebalance(lexicon)
 AI_associated_word_families   → overused_lexicon_families
 ¬LeaveNewFingerprint          → ¬IntroduceNewPattern
-¬ClaimDetectorOutcome         → ¬PromiseToolOutcomes
+outcome-claim rule            → ¬PromiseToolOutcomes
 LexicalFingerprint            → LexicalPatternAnalysis
 LinguisticForensics           → RegisterCalibration
 {surface, mechanism, forensic}→ {surface, structure, artifact}
