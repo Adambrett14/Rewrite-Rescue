@@ -36,6 +36,21 @@ REGISTERS = [
 OUTPUT_MODES = ["Diagnose + revise", "Revise only", "Diagnose only"]
 REVISION_STRENGTHS = ["Light", "Standard", "Heavy", "Surgical"]
 
+DETAIL_MODES = [
+    "Ask me for missing details",
+    "Only use details already in the text",
+    "Leave vague lines alone",
+]
+
+STRUCTURE_MODES = [
+    "Keep current structure",
+    "Lightly reshape structure",
+    "Rewrite structure freely",
+]
+
+ARTIFACT_MODES = ["Off", "Safe cleanup", "Aggressive cleanup"]
+
+
 st.set_page_config(page_title="Rewrite Rescue", page_icon="🛠️", layout="wide")
 st.title("Rewrite Rescue")
 st.caption(
@@ -46,17 +61,36 @@ st.caption(
 with st.sidebar:
     st.subheader("Run configuration")
 
-    provider_name = st.radio("Provider", ["Demo (offline)", "BYO API endpoint"])
+    provider_name = st.radio(
+        "Provider",
+        ["Demo (offline)", "BYO API endpoint"],
+        help=(
+            "Demo runs with no API call. BYO API endpoint sends the text to a "
+            "model endpoint you provide for live rewriting."
+        ),
+    )
+
     byo_url = ""
     byo_model = ""
     byo_timeout = 60
+
+    if provider_name == "Demo (offline)":
+        st.info(
+            "Demo mode is a fixed offline sanity check. It can show the app flow, "
+            "but it does not use style samples, register, or revision strength. "
+            "Use BYO API endpoint for live style-sensitive rewriting."
+        )
 
     if provider_name == "BYO API endpoint":
         byo_url = st.text_input(
             "Base URL",
             placeholder="https://api.example-provider.com/v1",
+            help="Use an OpenAI-compatible chat-completions base URL.",
         )
-        byo_model = st.text_input("Model name", placeholder="provider-model-name")
+        byo_model = st.text_input(
+            "Model name",
+            placeholder="provider-model-name",
+        )
         st.text_input(
             "API key",
             type="password",
@@ -67,60 +101,118 @@ with st.sidebar:
 
     st.divider()
 
-    text_type = st.selectbox("Text type", TEXT_TYPES, index=0)
+    text_type = st.selectbox(
+        "Text type",
+        TEXT_TYPES,
+        index=0,
+        help="Helps the live model preserve the right kind of structure and register.",
+    )
     custom_text_type = ""
     if text_type == "Custom":
         custom_text_type = st.text_input("Custom text type")
 
-    output_mode = st.radio("Output mode", OUTPUT_MODES, index=0)
+    output_mode = st.radio(
+        "Output mode",
+        OUTPUT_MODES,
+        index=0,
+        help=(
+            "Diagnose + revise shows both findings and rewritten text. Revise only hides "
+            "the findings. Diagnose only never rewrites."
+        ),
+    )
 
     revision_strength = st.radio(
         "Revision strength",
         REVISION_STRENGTHS,
         index=1,
         help=(
-            "Light: minimal. Standard: balanced. Heavy: broader reshaping. "
-            "Surgical: only flagged spans."
+            "Light = minimal edits. Standard = balanced. Heavy = more structural reshaping. "
+            "Surgical = only touch the flagged parts."
         ),
     )
 
-    register = st.selectbox("Register", REGISTERS, index=0)
+    register = st.selectbox(
+        "Register",
+        REGISTERS,
+        index=0,
+        help="The live model uses this to keep the writing formal, plain, technical, etc.",
+    )
     custom_register = ""
     if register == "Custom":
         custom_register = st.text_area("Custom register instruction", height=80)
 
+    style_sample_disabled = provider_name == "Demo (offline)"
     style_sample = st.text_area(
         "Style sample",
         height=120,
-        placeholder="Optional. Session-only. Leave blank for no style sample.",
+        placeholder=(
+            "Optional. Paste a sample whose rhythm, syntax, and stance should guide "
+            "the live rewrite."
+        ),
+        disabled=style_sample_disabled,
+        help=(
+            "Live BYO mode uses this as an authorial profile. Demo mode ignores it "
+            "because no model call is made."
+        ),
     )
 
     st.divider()
 
     specificity_mode = st.radio(
-        "Missing details",
-        ["Prompt me for specifics", "Source-only specificity", "Preserve abstractions"],
+        "When the text needs a real detail",
+        DETAIL_MODES,
         index=0,
+        help=(
+            "Ask me = show a question when the text needs a real fact. "
+            "Only use details already in the text = sharpen without adding anything. "
+            "Leave vague lines alone = preserve abstractions instead of rewriting them."
+        ),
     )
-    structure_mode = st.radio(
-        "Structure",
-        ["Preserve structure", "Light restructure", "Free restructure"],
-        index=1,
-    )
-    artifact_cleanup = st.select_slider(
-        "Artifact cleanup",
-        ["Off", "Safe", "Aggressive"],
-        value="Safe",
-    )
-    audit_mode = st.radio("Audit level", ["Standard", "Strict"], index=0)
 
-    preserve_quotes = st.checkbox("Preserve quoted material", value=True)
-    preserve_citations = st.checkbox("Preserve citations and URLs", value=True)
+    structure_mode = st.radio(
+        "Structure handling",
+        STRUCTURE_MODES,
+        index=1,
+        help=(
+            "Controls whether the live model keeps the paragraph/list structure or reshapes it."
+        ),
+    )
+
+    artifact_cleanup = st.select_slider(
+        "Pasted-junk cleanup",
+        ARTIFACT_MODES,
+        value="Safe cleanup",
+        help=(
+            "Cleans obvious non-prose residue such as placeholder names, broken citation "
+            "markers, stray Markdown, copied interface text, or tool-added link junk."
+        ),
+    )
+
+    audit_mode = st.radio(
+        "Audit level",
+        ["Standard", "Strict"],
+        index=0,
+        help=(
+            "Strict mode asks the live model to be tougher about meaning drift "
+            "and overcorrection."
+        ),
+    )
+
+    preserve_quotes = st.checkbox(
+        "Preserve quoted material",
+        value=True,
+        help="Keeps quoted text unchanged unless it contains obvious pasted junk.",
+    )
+    preserve_citations = st.checkbox(
+        "Preserve citations and URLs",
+        value=True,
+        help="Keeps links and citations unless cleanup safely removes obvious tool-added junk.",
+    )
     st.checkbox(
         "Do not invent specifics",
         value=True,
         disabled=True,
-        help="Always on. Missing details become prompts, not made-up facts.",
+        help="Always on. Missing real details become questions, not made-up facts.",
     )
 
     if st.button("Clear session", use_container_width=True):
