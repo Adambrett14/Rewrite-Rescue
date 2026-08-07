@@ -30,6 +30,11 @@ _FAMILY_CATEGORY: dict[str, str] = {
     "process_verbs": "lexicon_cluster_density",
 }
 
+_STANDALONE_FAMILIES: dict[str, str] = {
+    "hedge_phrases": "hedge_boilerplate",
+    "marketing_formulas": "evaluative_inflation",
+}
+
 _ARTIFACT_BY_ID = {sig.id: sig for sig in artifacts.SIGNATURES}
 
 
@@ -72,17 +77,18 @@ def _syntax_findings(text: str) -> list[Finding]:
 def _lexicon_findings(seg: SegmentedText, hits: list[lexicon.LexiconHit]) -> list[Finding]:
     """Fixed formulas flag alone; single words only flag as paragraph clusters."""
     out: list[Finding] = []
-    hedge = get_category("hedge_boilerplate")
     for hit in hits:
-        if hit.family != "hedge_phrases":
+        category_name = _STANDALONE_FAMILIES.get(hit.family)
+        if category_name is None:
             continue
+        cat = get_category(category_name)
         out.append(
             Finding(
-                category_id=hedge.id,
+                category_id=cat.id,
                 severity=Severity.MEDIUM,
                 span=hit.matched,
-                explanation=hedge.description,
-                action=hedge.default_action,
+                explanation=cat.description,
+                action=cat.default_action,
                 start=hit.start,
                 end=hit.end,
             )
@@ -149,6 +155,10 @@ def _rhythm_findings(seg: SegmentedText) -> list[Finding]:
 
 
 def _overall_density(per_100: float, finding_count: int) -> Severity:
+    if finding_count == 0:
+        # Coherence guard: raw hit rate alone never earns a MEDIUM/HIGH
+        # badge over an empty findings list.
+        return Severity.LOW
     if per_100 >= DENSITY_HIGH_PER_100 or finding_count >= FINDINGS_HIGH:
         return Severity.HIGH
     if per_100 >= DENSITY_MEDIUM_PER_100 or finding_count >= FINDINGS_MEDIUM:

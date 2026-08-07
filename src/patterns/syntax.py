@@ -1,130 +1,164 @@
-"""Deterministic syntax signatures mapped to taxonomy categories.
+"""High-precision syntax templates: structure-layer slop with stable shapes.
 
-High-precision templates only: each pattern is a strong structural tell by
-itself. Broader judgment calls (decorative triads, synonym rotation) belong to
-the model passes; this layer never guesses. Category ids are validated against
-the taxonomy at import time.
+Only patterns a bounded regex can defend live here. Decorative triads
+(rule-of-three) are deliberately excluded: a regex cannot tell ornament
+from real hierarchy, so triad judgment stays with the M3 model passes.
+
+Each signature carries its own taxonomy category_id; diagnostics turns
+hits into findings and pulls the suggested action from the taxonomy.
 """
 
 import re
 from dataclasses import dataclass
 
 from src.domain.enums import Severity
-from src.patterns.taxonomy import CATEGORY_IDS
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SyntaxSignature:
     id: str
     category_id: str
-    pattern: str
-    explanation: str
     severity: Severity
+    explanation: str
+    pattern: re.Pattern[str]
 
 
-SIGNATURES: tuple[SyntaxSignature, ...] = (
-    SyntaxSignature(
-        id="participial_tail",
-        category_id="participial_interpretation_tail",
-        pattern=(
-            r",\s+(?:highlighting|underscoring|emphasizing|ensuring|reflecting|"
-            r"demonstrating|showcasing|signaling|fostering|cultivating|"
-            r"reinforcing|solidifying|cementing)\b[^.!?\n]*"
-        ),
-        explanation="Trailing '-ing' clause adds interpretation the sentence does not support.",
-        severity=Severity.MEDIUM,
-    ),
-    SyntaxSignature(
-        id="formulaic_contrast",
-        category_id="formulaic_contrast",
-        pattern=r"\bnot\s+(?:just|only|merely|simply)\b[^.!?\n]{1,100}?\bbut\b[^.!?\n]{0,100}",
-        explanation="Contrast template elevates without establishing a real distinction.",
-        severity=Severity.MEDIUM,
-    ),
-    SyntaxSignature(
-        id="copula_showcase",
-        category_id="copula_showcase",
-        pattern=(
-            r"\b(?:serves?\s+as|stands?\s+as)\b[^.!?\n]{0,80}"
-            r"|\btestament\s+to\b[^.!?\n]{0,60}"
-            r"|\bboasts?\b[^.!?\n]{0,60}"
-        ),
-        explanation="Display verb replaces a plain predicate such as 'is', 'has', or 'shows'.",
-        severity=Severity.MEDIUM,
-    ),
-    SyntaxSignature(
-        id="vague_attribution",
-        category_id="vague_attribution",
-        pattern=(
-            r"\b(?:experts|researchers|studies|analysts|critics|observers|many)\s+"
-            r"(?:agree|argue|suggest|believe|note|say|show|indicate)s?\b"
-            r"|\bit\s+is\s+widely\s+(?:believed|recognized|acknowledged)\b"
-            r"|\bresearch\s+(?:shows|suggests|indicates)\b"
-        ),
-        explanation="Unnamed authority stands in for a citable source.",
-        severity=Severity.MEDIUM,
-    ),
-    SyntaxSignature(
-        id="scaffold_opener",
-        category_id="scaffold_residue",
-        pattern=(
-            r"^(?:(?:in\s+conclusion|in\s+summary|to\s+summarize|key\s+takeaways?)\b"
-            r"|overall\s*,)[^\n]{0,60}"
-        ),
-        explanation="Outline connective left visible at a line start.",
-        severity=Severity.LOW,
-    ),
-    SyntaxSignature(
-        id="assistant_turn_language",
-        category_id="generation_artifacts",
-        pattern=(
-            r"^(?:(?:here\s+is|here['’]s|i\s+hope\s+this\s+helps|would\s+you\s+like|"
-            r"let\s+me\s+know\s+if)\b"
-            r"|(?:certainly|of\s+course|sure|absolutely)[,!:])"
-            r"[^\n]{0,80}"
-        ),
-        explanation="Turn-taking language addressed to a requester, not the reader.",
-        severity=Severity.HIGH,
-    ),
-)
-
-_FLAGS = re.IGNORECASE | re.MULTILINE
-
-COMPILED: tuple[tuple[SyntaxSignature, re.Pattern[str]], ...] = tuple(
-    (sig, re.compile(sig.pattern, _FLAGS)) for sig in SIGNATURES
-)
-
-_unknown = {sig.category_id for sig in SIGNATURES} - set(CATEGORY_IDS)
-if _unknown:
-    raise ValueError(f"syntax signatures reference unknown categories: {sorted(_unknown)}")
-
-
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SyntaxHit:
-    """One matched structural template with absolute offsets."""
-
     signature_id: str
     category_id: str
-    explanation: str
     severity: Severity
+    explanation: str
     matched: str
     start: int
     end: int
 
 
+# Trailing "-ing" verbs that bolt interpretation or benefit claims onto a
+# factual clause. T3 extended the list with the marketing/benefit set.
+_PARTICIPIAL_VERBS = (
+    "highlighting",
+    "underscoring",
+    "demonstrating",
+    "showcasing",
+    "emphasizing",
+    "reflecting",
+    "signaling",
+    "illustrating",
+    "reinforcing",
+    "suggesting",
+    "revealing",
+    "cementing",
+    "solidifying",
+    "allowing",
+    "enabling",
+    "empowering",
+    "ensuring",
+    "helping",
+    "positioning",
+    "paving",
+)
+
+_SHOWCASE_NOUNS = (
+    "solution",
+    "testament",
+    "hub",
+    "platform",
+    "catalyst",
+    "cornerstone",
+    "beacon",
+    "powerhouse",
+    "resource",
+    "tool",
+)
+
+SIGNATURES: tuple[SyntaxSignature, ...] = (
+    SyntaxSignature(
+        id="assistant_turn_language",
+        category_id="generation_artifacts",
+        severity=Severity.HIGH,
+        explanation="Chat-turn opener or handoff phrasing left in finished prose.",
+        # The [^\n]* tail is load-bearing: the finding must span the WHOLE
+        # turn-taking line so revision removes it entirely, not one word.
+        # Pinned by tests/test_revision.py::test_opener_line_removed_entirely.
+        pattern=re.compile(
+            r"^[ \t]*(?:"
+            r"(?:certainly|sure|absolutely|of course)[!,:]"
+            r"|(?:here's|here is)\s+(?:the|your|a|an)\s+"
+            r"(?:revised|updated|final|corrected|requested|complete|polished)\b"
+            r")[^\n]*",
+            re.IGNORECASE | re.MULTILINE,
+        ),
+    ),
+    SyntaxSignature(
+        id="scaffold_openers",
+        category_id="scaffold_residue",
+        severity=Severity.MEDIUM,
+        explanation="Outline skeleton phrase left visible at the start of a line.",
+        pattern=re.compile(
+            r"^[ \t]*(?:in conclusion|in summary|to summarize|overall)[,:]",
+            re.IGNORECASE | re.MULTILINE,
+        ),
+    ),
+    SyntaxSignature(
+        id="copula_showcase",
+        category_id="copula_showcase",
+        severity=Severity.MEDIUM,
+        explanation="Display verb stages the subject instead of stating a fact.",
+        pattern=re.compile(
+            r"\b(?:serves?|stands?|acts?|functions?)\s+as\s+an?\s+"
+            r"(?:[\w-]+\s+){0,2}?(?:" + "|".join(_SHOWCASE_NOUNS) + r")\b",
+            re.IGNORECASE,
+        ),
+    ),
+    SyntaxSignature(
+        id="formulaic_contrast",
+        category_id="formulaic_contrast",
+        severity=Severity.MEDIUM,
+        explanation="'Not just X, but Y' elevation without a real distinction.",
+        pattern=re.compile(
+            r"\bnot\s+(?:just|merely|simply)\s+an?\s+[^.!?\n]{0,60}?\bbut\b",
+            re.IGNORECASE,
+        ),
+    ),
+    SyntaxSignature(
+        id="whether_range_template",
+        category_id="formulaic_contrast",
+        severity=Severity.MEDIUM,
+        explanation="'Whether you're X or Y' fake-range template addressing the reader.",
+        pattern=re.compile(
+            r"\bwhether\s+(?:you're|you\s+are)\s+[^.!?\n]{0,60}?"
+            r"\bor\b\s+[^,.!?\n]{1,40}",
+            re.IGNORECASE,
+        ),
+    ),
+    SyntaxSignature(
+        id="participial_interpretation_tail",
+        category_id="participial_interpretation_tail",
+        severity=Severity.MEDIUM,
+        explanation="Trailing '-ing' clause bolts interpretation onto the clause before it.",
+        pattern=re.compile(
+            r",\s+(?:" + "|".join(_PARTICIPIAL_VERBS) + r")\s+[^.!?\n]{1,80}",
+            re.IGNORECASE,
+        ),
+    ),
+)
+
+
 def scan(text: str) -> list[SyntaxHit]:
-    """Return every syntax-signature match in the text, in document order."""
+    """Return every signature hit in the text, sorted by position."""
     hits = [
         SyntaxHit(
             signature_id=sig.id,
             category_id=sig.category_id,
-            explanation=sig.explanation,
             severity=sig.severity,
-            matched=match.group(0),
-            start=match.start(),
-            end=match.end(),
+            explanation=sig.explanation,
+            matched=m.group(0),
+            start=m.start(),
+            end=m.end(),
         )
-        for sig, pattern in COMPILED
-        for match in pattern.finditer(text)
+        for sig in SIGNATURES
+        for m in sig.pattern.finditer(text)
     ]
-    return sorted(hits, key=lambda hit: hit.start)
+    hits.sort(key=lambda h: (h.start, h.end))
+    return hits

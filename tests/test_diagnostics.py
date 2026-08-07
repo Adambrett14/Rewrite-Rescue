@@ -1,8 +1,12 @@
-"""Deterministic diagnostics: CHP M2 checkpoint probes and metric sanity."""
+"""Deterministic diagnostics: CHP M2 checkpoint probes and metric sanity.
+
+T3 additions: marketing-register clusters, standalone marketing formulas,
+and the density-badge coherence guard (no findings -> LOW, always).
+"""
 
 from src.domain.enums import Severity, SuggestedAction
 from src.patterns.taxonomy import CATEGORY_IDS
-from src.services.diagnostics import diagnose
+from src.services.diagnostics import DENSITY_MEDIUM_PER_100, diagnose
 
 
 def _ids(report):
@@ -92,3 +96,36 @@ def test_kitchen_sink_categories_are_known_and_dense():
     assert report.findings
     assert {f.category_id for f in report.findings} <= CATEGORY_IDS
     assert report.overall_density == Severity.HIGH
+
+
+def test_marketing_register_cluster_probe():
+    text = (
+        "FinOptimize is a groundbreaking software solution designed to "
+        "revolutionize scalability. Our advanced technology enables teams "
+        "to optimize operations and maximize sustainable growth."
+    )
+    ids = _ids(diagnose(text))
+    assert "evaluative_inflation" in ids
+    assert "lexicon_cluster_density" in ids
+
+
+def test_marketing_formula_flags_alone():
+    report = diagnose("Say goodbye to manual spreadsheets and guesswork.")
+    finds = [f for f in report.findings if f.category_id == "evaluative_inflation"]
+    assert finds
+    assert finds[0].span.lower() == "say goodbye to"
+
+
+def test_density_badge_coherent_when_findings_empty():
+    # Two isolated hits in separate paragraphs: raw per-100 clears the
+    # MEDIUM bar, but nothing crosses a finding threshold. Badge must
+    # agree with the (empty) findings list.
+    text = (
+        "The seamless rollout finished on schedule and nobody filed a ticket.\n"
+        "\n"
+        "Later we chose to streamline the intake form after the audit closed."
+    )
+    report = diagnose(text)
+    assert report.findings == []
+    assert report.lexicon_hits_per_100_words >= DENSITY_MEDIUM_PER_100
+    assert report.overall_density == Severity.LOW
