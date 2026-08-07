@@ -1,0 +1,124 @@
+/* ── Rewrite Rescue · Neo-Brutalist skin ─────────────────────────
+   Layer 2 of the look. Layer 1 (.streamlit/config.toml) owns
+   colors, square corners, base widget borders. This file adds:
+   real fonts, 3px ink borders, hard offset shadows, press-down
+   button physics, and the dot-grid paper.
+   NOTE: selectors are tied to Streamlit 1.61.x internals. If a
+   rule stops matching after an upgrade, its effect quietly
+   disappears — nothing breaks. */
+
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root {
+  --ink: #000000;
+  --card: #FFFFFF;
+  --accent: #FF5C00;
+  --bw: 3px;
+  --shadow: 4px 4px 0 var(--ink);
+  --shadow-lift: 6px 6px 0 var(--ink);
+}
+
+/* ── paper: faint dot grid on the cream canvas ─────────────── */
+[data-testid="stAppViewContainer"] {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+[data-testid="stHeader"] {
+  background: transparent;
+}
+
+/* ── type: loud headings, spec-sheet captions ──────────────── */
+h1 {
+  text-transform: uppercase;
+  letter-spacing: -0.5px;
+  font-weight: 700 !important;
+  display: inline-block;
+  border-bottom: 6px solid var(--accent);
+  padding-bottom: 2px;
+}
+h2, h3 {
+  font-weight: 700 !important;
+}
+[data-testid="stWidgetLabel"] p {
+  font-weight: 600;
+}
+[data-testid="stCaptionContainer"] {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ── sidebar: white slab, hard right edge ──────────────────── */
+[data-testid="stSidebar"] {
+  border-right: var(--bw) solid var(--ink);
+}
+
+/* ── inputs: thick ink borders, hard shadows ───────────────── */
+[data-testid="stTextInput"] [data-baseweb="input"],
+[data-testid="stNumberInput"] [data-baseweb="input"],
+[data-testid="stTextArea"] [data-baseweb="textarea"] {
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow);
+  background: var(--card);
+}
+[data-testid="stTextInput"] [data-baseweb="input"]:focus-within,
+[data-testid="stNumberInput"] [data-baseweb="input"]:focus-within,
+[data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within {
+  border-color: var(--accent);
+}
+[data-testid="stSelectbox"] [data-baseweb="select"] > div:first-child {
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow);
+  background: var(--card);
+}
+
+/* ── buttons: shout, lift on hover, slam on click ──────────── */
+.stButton button {
+  border: var(--bw) solid var(--ink) !important;
+  box-shadow: var(--shadow);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+.stButton button:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-lift);
+}
+.stButton button:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+/* ── alerts: info/warning/error get framed, not soft ───────── */
+[data-testid="stAlert"] {
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow);
+}
+
+/* ── structure: dividers, tabs, expanders, code ────────────── */
+hr {
+  border: none;
+  border-top: var(--bw) solid var(--ink);
+}
+[data-testid="stTabs"] button[role="tab"] {
+  font-weight: 700;
+  border: var(--bw) solid transparent;
+}
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
+  border-color: var(--ink);
+  background: var(--accent);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+[data-testid="stTabs"] [data-baseweb="tab-highlight"],
+[data-testid="stTabs"] [data-baseweb="tab-border"] {
+  display: none;
+}
+[data-testid="stExpander"] details {
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow);
+  background: var(--card);
+}
+[data-testid="stCode"] {
+  border: var(--bw) solid var(--ink);
+  box-shadow: var(--shadow);
+}

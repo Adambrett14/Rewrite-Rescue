@@ -1,10 +1,14 @@
 [theme]
 base = "light"
-primaryColor = "#4A7A6F"
-backgroundColor = "#FAFAF7"
-secondaryBackgroundColor = "#F1F0EB"
-textColor = "#1F2933"
-font = "sans-serif"
+primaryColor = "#FF5C00"
+backgroundColor = "#F2EDE4"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#000000"
+borderColor = "#000000"
+showWidgetBorder = true
+baseRadius = "none"
+font = "Space Grotesk, sans-serif"
+codeFont = "JetBrains Mono, monospace"
 
 [browser]
 gatherUsageStats = false

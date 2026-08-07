@@ -1,5 +1,7 @@
 """Rewrite Rescue — diagnose and revise pasted text. Session-only, no storage."""
 
+from pathlib import Path
+
 import streamlit as st
 
 from src.providers.byo import BYOAdapter
@@ -50,8 +52,18 @@ STRUCTURE_MODES = [
 
 ARTIFACT_MODES = ["Off", "Safe cleanup", "Aggressive cleanup"]
 
+ASSETS_DIR = Path(__file__).parent / "assets"
+
+
+def inject_neobrutal_css() -> None:
+    """Load the Neo-Brutalist skin; a missing file degrades to the base theme."""
+    css_path = ASSETS_DIR / "neobrutal.css"
+    if css_path.exists():
+        st.markdown(f"<style>{css_path.read_text()}</style>", unsafe_allow_html=True)
+
 
 st.set_page_config(page_title="Rewrite Rescue", page_icon="🛠️", layout="wide")
+inject_neobrutal_css()
 st.title("Rewrite Rescue")
 st.caption(
     "Neutral prose naturalization: diagnose linguistic patterns, revise carefully, "
