@@ -78,8 +78,10 @@ SIGNATURES: tuple[SyntaxSignature, ...] = (
         id="assistant_turn_language",
         category_id="generation_artifacts",
         pattern=(
-            r"^(?:here\s+is|here['’]s|certainly[,!:]|of\s+course[,!:]|sure[,!:]|"
-            r"i\s+hope\s+this\s+helps|would\s+you\s+like|let\s+me\s+know\s+if)\b[^\n]{0,80}"
+            r"^(?:(?:here\s+is|here['’]s|i\s+hope\s+this\s+helps|would\s+you\s+like|"
+            r"let\s+me\s+know\s+if)\b"
+            r"|(?:certainly|of\s+course|sure|absolutely)[,!:])"
+            r"[^\n]{0,80}"
         ),
         explanation="Turn-taking language addressed to a requester, not the reader.",
         severity=Severity.HIGH,
