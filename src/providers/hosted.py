@@ -109,6 +109,40 @@ def _group_findings(rows: list[dict]) -> list[dict]:
     return list(groups.values())
 
 
+def _editing_brief(settings: dict) -> str:
+    """Turn compact control values into an explicit editing assignment."""
+    strength = str(settings.get("revision_strength", "standard")).lower()
+    tasks = {
+        "light": "Copyedit in place. Repair small errors and obvious clutter only.",
+        "surgical": (
+            "Change only the passages identified by the scan. Leave all other wording "
+            "intact. With no findings, return the original."
+        ),
+        "standard": (
+            "Line-edit the entire draft. Use the scan as clues, then make a separate pass "
+            "for vague praise and repeated ideas the rules missed. In practical writing, "
+            "open with the most useful concrete fact. Where two sentences describe one "
+            "change, state that change once with its details. Preserve the writer's voice."
+        ),
+        "heavy": (
+            "Redraft from the underlying facts and intent. First mentally extract each "
+            "distinct proposition, condition and attribution. Write the piece afresh "
+            "around them, beginning with what matters to its reader. Collapse repetition, "
+            "drop empty framing, rebuild sentences and vary the cadence. Preserve intended "
+            "meaning, names, uncertainty, dates, figures, links and exact quotations."
+        ),
+    }
+    brief = tasks.get(strength, tasks["standard"])
+    if settings.get("structure_mode") == "preserve_structure":
+        brief += " Work inside each existing paragraph and keep its order and formatting."
+    if settings.get("style_sample"):
+        brief += (
+            " Study the writing sample's sentence lengths, contractions, vocabulary and "
+            "point of view. Apply those stylistic patterns without borrowing content."
+        )
+    return brief
+
+
 def _messages(request: RevisionRequest) -> tuple[str, list[dict]]:
     settings = {k: v for k, v in request.config.items() if k in _SETTINGS}
     settings["do_not_invent_specifics"] = True
@@ -122,6 +156,7 @@ def _messages(request: RevisionRequest) -> tuple[str, list[dict]]:
         system += "\n\n" + style_profile_rules("See config.style_sample in the user data.")
     system += "\n" + _INSTRUCTIONS
     plan = json.loads(prompt["content"])
+    plan["editing_assignment"] = _editing_brief(settings)
     data = _json(plan)
     if _units(data) > 16_000 and plan["diagnostics"]:
         plan["diagnostics"] = _group_findings(plan["diagnostics"])

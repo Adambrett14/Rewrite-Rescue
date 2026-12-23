@@ -65,6 +65,7 @@ def test_default_keeps_original_manifest_and_scan_with_style_lessons_as_user_dat
     assert plan["config"]["style_sample"] == EXAMPLE
     assert plan["config"]["audit_mode"] == "Strict"
     assert plan["config"]["revision_strength"] == "Surgical"
+    assert "only the passages identified" in plan["editing_assignment"]
     assert plan["config"]["register"] == "Match the draft"
     assert scan.findings and len(plan["diagnostics"]) == len(scan.findings)
     for row, finding in zip(plan["diagnostics"], scan.findings, strict=True):
@@ -75,6 +76,22 @@ def test_default_keeps_original_manifest_and_scan_with_style_lessons_as_user_dat
     assert result.changes == REPLY["changes"]
     assert result.prompts == REPLY["prompts"]
     assert result.audit == REPLY["audit"]
+
+
+@pytest.mark.parametrize("strength,fragment", [
+    ("light", "Copyedit in place"),
+    ("standard", "Line-edit the entire draft"),
+    ("heavy", "Write the piece afresh"),
+    ("surgical", "Leave all other wording intact"),
+])
+def test_strength_guides_edit_even_when_scanner_is_silent(strength, fragment):
+    transport = Transport()
+    config = {"revision_strength": strength, "structure_mode": "preserve_structure"}
+    report, _ = run_revision("They met at noon.", config, HostedAdapter(transport=transport))
+    assert not report.findings
+    plan = json.loads(transport.calls[0][1]["messages"][0]["content"])
+    assert fragment in plan["editing_assignment"]
+    assert "each existing paragraph" in plan["editing_assignment"]
 
 
 def test_personal_openai_key_goes_only_to_openai_in_the_header():
