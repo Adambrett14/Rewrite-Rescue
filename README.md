@@ -1,5 +1,7 @@
 # Rewrite Rescue
 
+[Open Rewrite Rescue](https://rewrite-rescue.vercel.app/) · Try the example with Scan only to see the diagnostics without spending credits.
+
 Paste English prose or drop in a text or Markdown file. **Rewrite** gives you an edited draft with a word-by-word comparison. **Scan only** runs the original Python diagnostics without spending model credits.
 
 ## How it works

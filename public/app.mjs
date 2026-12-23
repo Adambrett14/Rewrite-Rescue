@@ -109,7 +109,9 @@ function update() {
   notice();
   const text = draft.value.trim();
   const n = Array.from(text).length;
-  $('count').textContent = plural(text ? text.split(/\s+/u).length : 0,'word');
+  // Match count_words in src/utils/text_segments.py, including dotted abbreviations.
+  const words = text.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g);
+  $('count').textContent = plural(words?.length ?? 0,'word');
   $('clear').hidden = !draft.value;
   $('length').hidden = n <= 4500;
   $('length').textContent = n > 30000 ? 'Choose up to 30,000 characters to scan or 10,000 to rewrite.' :
@@ -189,7 +191,7 @@ function scanReport(data,title) {
   const section = node('section','');
   section.append(node('h3',title + ' · ' + plural(data.findings.length,'finding')));
   const metrics = [plural(data.word_count,'word'),plural(data.sentence_count,'sentence'),
-    data.lexicon_hits_per_100_words + ' flagged terms per 100 words',
+    data.lexicon_hits_per_100_words + ' vocabulary matches per 100 words',
     data.overall_density + ' pattern density'];
   if (data.sentence_length_cv != null) metrics.push('Sentence length variation ' + data.sentence_length_cv.toFixed(2));
   section.append(node('small',metrics.join(' · ')));

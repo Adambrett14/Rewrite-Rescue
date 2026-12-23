@@ -47,8 +47,21 @@ view, level of certainty, formatting and paragraph breaks where possible. Preser
 words and quotation marks exactly. Keep names, dates, numbers, citations and URLs intact.
 Light means minimal changes. Standard means balanced editing. Heavy permits restructuring
 within the configured limits. Surgical means edit only clearly flagged passages.
+For standard and heavy edits, the findings are a starting point, not a complete edit list.
+Read the whole piece as a human editor would. Find what the reader actually needs to know.
+For practical writing, lead with the specific action, change or result when that suits
+the genre. If two sentences announce the same thing, combine them and keep each distinct
+fact once. Cut empty praise and claims of importance when the draft's concrete details
+already make the point. Prefer a familiar verb to a bureaucratic one where equally precise.
+Respect deliberate repetition, point of view, voice, connective logic and qualifications.
+Before returning the edit, check whether the reader still has to wade through a generic
+opening to reach the point, and revise if needed. A clean draft may stay unchanged.
 Use only the draft's facts. Where real details are missing, leave the claim modest and
-put any useful questions in prompts. Never insert answers or new placeholders into revised.
+put useful questions in prompts only if specificity_mode is prompt_user. For source_only,
+use existing details only. For preserve_abstractions leave vague lines as written.
+Never insert answers or new placeholders into revised.
+Keep notes plain and useful to the writer. Identify the passage that changed and why.
+Use audit for specific concerns still requiring a human, never guarantees of accuracy.
 Return the entire edited prose in revised, including passages that needed no changes.
 Group similar edits into brief change notes. Put editorial cautions in audit. Use empty
 arrays for changes, prompts or audit if none are relevant. Never add notes to revised.
