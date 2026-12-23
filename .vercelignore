@@ -1,0 +1,12 @@
+app.py
+assets/
+.streamlit/
+.venv/
+.env*
+requirements.txt
+tests/
+conftest.py
+local.py
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fdfdfa">
+<title>Rewrite Rescue — Edit a draft in your own voice</title>
+<meta name="description" content="Scan your draft, tighten the wording and compare every edit. A prose editor built by Brett Levy.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rewrite Rescue | Edit a draft in your own voice">
+<meta property="og:description" content="Spot filler and repetitive phrasing, compare the rewrite and check what changed.">
+<meta property="og:image" content="/rewrite-rescue.png">
+<meta property="og:image:width" content="1734"><meta property="og:image:height" content="907">
+<meta property="og:image:alt" content="Rewrite Rescue with a line of loose loops settling into a straight line.">
+<link rel="icon" href="/mark.svg">
+<link rel="preload" href="/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.mjs"></script>
+</head>
+<body>
+<header><div class="wrap row">
+  <div class="brand"><img src="/mark.svg" width="37" height="37" alt="">Rewrite Rescue</div>
+  <nav>
+    <button id="help" aria-haspopup="dialog" aria-label="How it works"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.8 2.4c-1 .7-1.8 1-1.8 2.2M12 17h.01"/></svg><span>How it works</span></button>
+    <button class="outline" id="model" aria-haspopup="dialog"><span id="modelName">Gemma 4 31B</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  </nav>
+</div></header>
+<main>
+  <section id="editor">
+    <div class="hero row">
+      <h1>Trim the filler.<br><span>Keep your voice.</span></h1>
+      <svg class="loops" viewBox="0 0 364 150" aria-hidden="true">
+        <path d="M11 137C43 113 25 64 84 26S184 17 143 75C111 118 47 140 11 137C57 140 102 117 129 68C155 30 217 44 192 86C164 133 94 160 94 126C94 88 191 67 214 78C252 98 157 163 152 135C146 107 238 91 245 112C252 134 206 150 203 133C201 113 250 95 245 119C242 131 227 137 214 137H352"/>
+        <circle cx="11" cy="137" r="6.6"/><circle cx="352" cy="137" r="6.6"/>
+      </svg>
+    </div>
+    <p class="intro">Tighten a draft, compare every edit and see what still needs work.</p>
+    <form id="compose">
+      <div class="row label">
+        <label for="draft">Your draft</label>
+        <button type="button" class="link" id="example"><svg viewBox="0 0 24 24"><path d="M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-4m4-5c1-2 2-3 4-3h3m-3-3 3 3-3 3"/></svg>Try an example</button>
+      </div>
+      <div id="paper" class="panel">
+        <textarea id="draft" spellcheck="true" autocomplete="off" placeholder="Paste your writing here or drop a text file…" aria-describedby="guidance"></textarea>
+        <div class="row tools">
+          <input id="file" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
+          <button id="upload" type="button" aria-label="Add file" title="Add a .txt or .md file"><svg viewBox="0 0 24 24"><path d="m20 11-9 9A6 6 0 0 1 2.5 11.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8L14 6"/></svg></button>
+          <button id="tune" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg><span id="tuneName">Editing style</span></button>
+          <span id="count">0 words</span>
+          <button type="button" id="clear" class="link" hidden>Clear</button>
+        </div>
+      </div>
+      <p id="length" class="notice" hidden></p>
+      <div class="row submit">
+        <div id="guidance"><b id="sent">Rewrites use Ollama Cloud.</b><p>Scan only skips AI. Remove private details first.</p></div>
+        <div class="actions">
+          <button type="button" id="scan" class="outline">Scan only</button>
+          <button type="submit" class="primary" id="go">Rewrite<svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+        </div>
+      </div>
+    </form>
+  </section>
+  <section id="working" hidden>
+    <div class="row"><h2 id="progress" role="status" tabindex="-1"></h2><button id="cancel" class="outline">Cancel</button></div>
+    <div class="track"></div>
+    <p class="muted" id="workingNote"></p>
+  </section>
+  <section id="result" hidden>
+    <div class="row resultHeader">
+      <button class="link" id="back"><svg viewBox="0 0 24 24"><path d="M20 12H3m7-7-7 7 7 7"/></svg>Back to draft</button>
+      <button class="link" id="new">Start over</button>
+    </div>
+    <div class="row resultTitle">
+      <div><h2 id="title" tabindex="-1"></h2><p id="summary" class="muted"></p></div>
+      <div class="actions">
+        <button class="outline" id="download" aria-label="Download .txt" title="Download .txt"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg><span>Download .txt</span></button>
+        <button class="primary" id="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2"/></svg>Copy text</button>
+        <button class="primary" id="rewriteScan">Rewrite<svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <div id="warning" class="notice" hidden><b>Check before using</b><ul id="warnings"></ul></div>
+    <p id="copied" role="status"></p>
+    <div class="panel sheet" id="sheet">
+      <div class="switch" role="group" aria-label="Reading view">
+        <button data-view="revised" aria-pressed="true">Rewrite</button>
+        <button data-view="diff" aria-pressed="false">Compare</button>
+        <button data-view="original" aria-pressed="false">Original</button>
+      </div>
+      <div id="reading" role="region" aria-label="Draft text" tabindex="0"></div>
+      <div id="legend" hidden><del>Removed</del><ins>Added</ins></div>
+    </div>
+    <div id="questions" hidden><h3>Details only you can add</h3><ul></ul></div>
+    <div id="detail">
+      <details id="changes"><summary>What changed</summary><ul></ul></details>
+      <details id="report"><summary id="reportTitle">Pattern scan</summary>
+        <p class="muted">These patterns are editing clues. They can’t tell you who wrote the text.</p>
+        <div id="reports"></div>
+      </details>
+      <details id="audit"><summary>Checks and editor’s notes</summary>
+        <p class="muted">These checks compare specific details. Read the rewrite to confirm the meaning is still yours.</p>
+        <div id="checks"></div>
+        <div id="notes"><h3>Editor’s notes</h3><ul></ul></div>
+      </details>
+    </div>
+  </section>
+  <p id="error" class="notice" role="alert" hidden></p>
+</main>
+<footer class="wrap row"><span>Built by <b>Brett Levy</b></span><button id="privacy" class="link">Privacy &amp; data</button></footer>
+<dialog id="guide"><div class="dialog">
+  <div class="row"><h2>How it works</h2><button aria-label="Close" class="close">×</button></div>
+  <ol>
+    <li>Paste English prose or add a text or Markdown file. For a closer match to your voice, add a writing sample under <b>Editing style</b>.</li>
+    <li><b>Scan only</b> checks for repetitive wording, sentence rhythm, formulaic structure and leftover formatting. It runs on the server without a model call.</li>
+    <li><b>Rewrite</b> runs that scan, uses the findings to guide an eleven-stage editing process, then scans the result and checks for details that may have changed.</li>
+    <li>Use <b>Compare</b> to see every edit. You can copy the revision or download a text file.</li>
+  </ol><p>Rewrites accept up to 10,000 characters. Shorter passages work best. The standalone scan accepts up to 30,000 characters.</p>
+</div></dialog>
+<dialog id="data"><div class="dialog">
+  <div class="row"><h2>Privacy &amp; data</h2><button aria-label="Close" class="close">×</button></div>
+  <p>Typing and opening files happen in this tab. Scan only sends your draft to the app’s server. Rewrite sends your draft and optional sample through that server to Ollama Cloud via MetaForge, or to OpenAI if you select your own key.</p>
+  <p>Remove secrets and confidential details before submitting. The app has no saved history. Providers have their own data policies.</p>
+  <p>Start over clears the draft and results. Reload to clear your style sample and key. Downloaded files and clipboard contents remain on your device.</p>
+</div></dialog>
+<dialog id="provider"><form class="dialog" id="choose">
+  <div class="row"><h2>Choose a model</h2><button type="button" aria-label="Close" class="close">×</button></div>
+  <label class="choice"><input type="radio" name="model" value="ollama" checked><span>Gemma 4 31B<small>Ollama Cloud through MetaForge. Each rewrite uses one of 100 shared calls per UTC day.</small></span></label>
+  <label class="choice"><input type="radio" name="model" value="openai"><span>OpenAI · GPT-5.4 mini<small>Use your own API key. OpenAI bills your account.</small></span></label>
+  <div id="keyRow" hidden><input id="key" type="password" aria-label="OpenAI API key" placeholder="OpenAI API key" autocomplete="off" spellcheck="false" maxlength="503">
+    <small>The key stays in this tab’s memory and travels through the server to OpenAI. Reload or select Gemma to clear it.</small></div>
+  <button type="submit" class="primary">Save choice</button>
+</form></dialog>
+<dialog id="preferences"><form class="dialog" id="styleForm">
+  <div class="row"><h2>Editing style</h2><button type="button" aria-label="Close" class="close">×</button></div>
+  <fieldset><legend>How much should change?</legend>
+    <div class="strength">
+      <label><input type="radio" name="revision_strength" value="light">Light</label>
+      <label><input type="radio" name="revision_strength" value="standard" checked>Balanced</label>
+      <label><input type="radio" name="revision_strength" value="heavy">Bold</label>
+      <label><input type="radio" name="revision_strength" value="surgical">Targeted</label>
+    </div><small id="strengthHelp"></small>
+  </fieldset>
+  <label for="voice">Writing sample <span class="muted">· Optional</span></label>
+  <textarea id="voice" name="style_sample" rows="4" spellcheck="false" placeholder="Add a paragraph in your own voice…" autocomplete="off"></textarea>
+  <small>Used for tone and rhythm. Facts come from the draft.</small>
+  <details id="more"><summary>Fine-tune the edit</summary>
+    <label>Type of writing<select name="text_type"></select></label>
+    <label>Tone<select name="register"></select></label>
+    <label>Structure<select name="structure_mode"></select></label>
+    <label>Missing details<select name="specificity_mode"></select></label>
+    <label>Pasted formatting<select name="artifact_cleanup"></select></label>
+    <label>Final review<select name="audit_mode"></select></label>
+  </details>
+  <div class="row save"><button type="button" class="link" id="resetStyle">Reset</button><button class="primary" type="submit">Apply style</button></div>
+</form></dialog>
+</body></html>
